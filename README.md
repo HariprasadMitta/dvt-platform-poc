@@ -1,58 +1,55 @@
+# DVT AWS Platform Engineering — POC
 
-# Welcome to your CDK Python project!
+Enterprise-grade AWS platform built using Python CDK.
+Deployed to af-south-1 (Cape Town) · Account: 174591383257
 
-This is a blank project for CDK development with Python.
+## Architecture
 
-The `cdk.json` file tells the CDK Toolkit how to execute your app.
+Six interconnected CDK stacks deployed in order:
 
-This project is set up like a standard Python project.  The initialization
-process also creates a virtualenv within this project, stored under the `.venv`
-directory.  To create the virtualenv it assumes that there is a `python3`
-(or `python` for Windows) executable in your path with access to the `venv`
-package. If for any reason the automatic creation of the virtualenv fails,
-you can create the virtualenv manually.
+| Stack | Description |
+|-------|-------------|
+| dvt-networking-dev | Private VPC, 3 subnets, security groups, VPC endpoints, flow logs |
+| dvt-iam-dev | Least-privilege IAM roles with explicit Deny statements |
+| dvt-data-platform-dev | Bronze/Silver/Gold medallion architecture with KMS + Glue |
+| dvt-sagemaker-dev | SageMaker Unified Studio, VPC-only, IAM Identity Center SSO |
+| dvt-bedrock-dev | Claude on Bedrock, audit S3 with Object Lock, CloudTrail |
+| dvt-cicd-dev | CodeCommit, CodeBuild (cdk synth), CodePipeline |
 
-To manually create a virtualenv on MacOS and Linux:
+## Key Design Principles
 
-```
-$ python3 -m venv .venv
-```
+- Governance-first — SCPs applied before any workload deployed
+- Private by default — No internet gateway, all traffic via VPC endpoints
+- Least-privilege IAM — Explicit Deny on every role
+- Immutable audit trail — CloudTrail with S3 Object Lock
+- 100% Infrastructure as Code — No manual console changes
 
-After the init process completes and the virtualenv is created, you can use the following
-step to activate your virtualenv.
+## Deployment Order
 
-```
-$ source .venv/bin/activate
-```
+NetworkingStack → IamStack → DataPlatformStack → SageMakerStack → BedrockStack → CiCdStack
 
-If you are a Windows platform, you would activate the virtualenv like this:
+## Prerequisites
 
-```
-% .venv\Scripts\activate.bat
-```
+python3 -m venv .venv
+source .venv/bin/activate
+pip install aws-cdk-lib constructs
+cdk bootstrap aws://174591383257/af-south-1
 
-Once the virtualenv is activated, you can install the required dependencies.
+## Deploy All Stacks
 
-```
-$ pip install -r requirements.txt
-```
+cdk deploy --all --require-approval never
 
-At this point you can now synthesize the CloudFormation template for this code.
+## Stack Outputs
 
-```
-$ cdk synth
-```
+- VPC ID: DVT-VpcId
+- Security Group ID: DVT-SecurityGroupId
+- SageMaker Role ARN: DVT-SageMakerRoleArn
+- Glue Role ARN: DVT-GlueRoleArn
+- Bedrock Role ARN: DVT-BedrockRoleArn
+- SageMaker Domain ID: DVT-SageMakerDomainId
+- Bedrock Audit Bucket: DVT-BedrockAuditBucket
 
-To add additional dependencies, for example other CDK libraries, just add
-them to your `requirements.txt` file and rerun the `python -m pip install -r requirements.txt`
-command.
+## Author
 
-## Useful commands
-
- * `cdk ls`          list all stacks in the app
- * `cdk synth`       emits the synthesized CloudFormation template
- * `cdk deploy`      deploy this stack to your default AWS account/region
- * `cdk diff`        compare deployed stack with current state
- * `cdk docs`        open CDK documentation
-
-Enjoy!
+Hariprasad Mitta — Enterprise Cloud & AI Solutions Architect
+DVT AWS Platform Engineer POC — 2026
